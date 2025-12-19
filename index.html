@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alertas Tempranas - Sol Naciente</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        body::before {
+            content: 'CÓDIGO PROTEGIDO POR DERECHOS DE AUTOR';
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            font-size: 48px;
+            font-weight: bold;
+            color: rgba(0, 0, 0, 0.05);
+            z-index: 9999;
+            pointer-events: none;
+            white-space: nowrap;
+            letter-spacing: 3px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 30px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: #667eea;
+            border-radius: 15px;
+            padding: 25px;
+            color: white;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.05);
+            pointer-events: none;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.4);
+        }
+
+        .kpi-card.success {
+            background: #38ef7d;
+        }
+
+        .kpi-card.warning {
+            background: #ffd43b;
+            color: #2b2b2b;
+        }
+
+        .kpi-card.alert {
+            background: #ff4444;
+            color: white;
+        }
+
+        .kpi-label {
+            font-size: 14px;
+            opacity: 0.95;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .kpi-value {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .kpi-meta {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #e9ecef;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            color: #6c757d;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+            position: relative;
+        }
+
+        .tab:hover {
+            color: #495057;
+            background: #f8f9fa;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+            font-weight: 600;
+        }
+
+        .maintenance-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+        }
+
+        .maintenance-item {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            border-left: 4px solid #667eea;
+            transition: transform 0.2s ease;
+        }
+
+        .maintenance-item:hover {
+            transform: translateX(5px);
+        }
+
+        .maintenance-item.overdue {
+            border-left-color: #ff6b6b;
+            background: #fff5f5;
+        }
+
+        .maintenance-item.upcoming {
+            border-left-color: #ffd43b;
+        }
+
+        .maintenance-item.complete {
+            border-left-color: #51cf66;
+        }
+
+        .maintenance-item h4 {
+            font-size: 15px;
+            color: #2c3e50;
+            margin-bottom: 12px;
+        }
+
+        .maintenance-item p {
+            font-size: 13px;
+            color: #6c757d;
+            margin: 5px 0;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        .status-badge.success {
+            background: #d3f9d8;
+            color: #2b8a3e;
+        }
+
+        .status-badge.warning {
+            background: #fff3bf;
+            color: #e67700;
+        }
+
+        .status-badge.danger {
+            background: #ffe3e3;
+            color: #c92a2a;
+        }
+
+        .checklist {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #e9ecef;
+            transition: background 0.2s ease;
+        }
+
+        .checklist-item:hover {
+            background: #f8f9fa;
+        }
+
+        .checklist-item:last-child {
+            border-bottom: none;
+        }
+
+        .checkbox {
+            width: 24px;
+            height: 24px;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+
+        .checkbox.checked {
+            color: #51cf66;
+            font-size: 24px;
+        }
+
+        .checkbox.unchecked {
+            color: #ff6b6b;
+            font-size: 24px;
+        }
+
+        .checklist-label {
+            font-size: 14px;
+            color: #495057;
+        }
+
+        .metric-bar {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        .metric-bar h4 {
+            font-size: 13px;
+            color: #495057;
+            margin-bottom: 12px;
+        }
+
+        .bar-container {
+            background: #e9ecef;
+            height: 30px;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 8px;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-size: 12px;
+            font-weight: 700;
+            transition: width 1s ease;
+        }
+
+        .bar-fill.over {
+            background: linear-gradient(90deg, #ff6b6b 0%, #ee5a6f 100%);
+        }
+
+        .metric-values {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #868e96;
+        }
+
+        .disclosure {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin-top: 30px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #495057;
+            line-height: 1.6;
+        }
+
+        .disclosure strong {
+            color: #2c3e50;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .alert-box {
+            background: #fff5f5;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            border-left: 4px solid #ff6b6b;
+        }
+
+        .alert-box h4 {
+            font-size: 14px;
+            color: #c92a2a;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .alert-box p {
+            font-size: 13px;
+            color: #495057;
+            line-height: 1.8;
+        }
+
+        .info-box {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            border-left: 4px solid #667eea;
+        }
+
+        .info-box h4 {
+            font-size: 14px;
+            color: #495057;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .info-box p {
+            font-size: 13px;
+            color: #495057;
+            line-height: 1.8;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+            font-size: 13px;
+            color: #495057;
+            line-height: 1.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏢 PARQUE RESIDENCIAL SOL NACIENTE</h1>
+            <p>NIT: 901.014.018-1 | Período: Noviembre 2025 | Alertas Tempranas</p>
+        </div>
+
+        <div class="main-content">
+            <!-- KPIs Principales -->
+            <div class="kpi-grid">
+                <div class="kpi-card warning">
+                    <div class="kpi-label">Administración Recaudada</div>
+                    <div class="kpi-value">95%</div>
+                    <div class="kpi-meta">Meta: ≥ 95% | ⚠️ En el límite</div>
+                </div>
+                <div class="kpi-card alert">
+                    <div class="kpi-label">Cartera > 90 días</div>
+                    <div class="kpi-value">67%</div>
+                    <div class="kpi-meta">Meta: ≤ 15% | 🔴 Alerta crítica</div>
+                </div>
+                <div class="kpi-card success">
+                    <div class="kpi-label">Índice Cobertura Operativa</div>
+                    <div class="kpi-value">1.1</div>
+                    <div class="kpi-meta">Meta: 1.0 | ✓ Excedente positivo</div>
+                </div>
+                <div class="kpi-card alert">
+                    <div class="kpi-label">Fondo Imprevistos</div>
+                    <div class="kpi-value">78%</div>
+                    <div class="kpi-meta">🔴 Pendiente monetizar $6,965,200</div>
+                </div>
+                <div class="kpi-card success">
+                    <div class="kpi-label">Excedente</div>
+                    <div class="kpi-value">$303.5M</div>
+                    <div class="kpi-meta">Meta: ≥ $0 | ✓ Positivo</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Cuentas por Pagar No Corrientes</div>
+                    <div class="kpi-value">$39.4M</div>
+                    <div class="kpi-meta">Obligaciones a largo plazo</div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab active" id="tab-financial">📊 Financiero</button>
+                <button class="tab" id="tab-maintenance">🔧 Mantenimiento</button>
+                <button class="tab" id="tab-contracts">📄 Contratos y Documentos</button>
+                <button class="tab" id="tab-security">🔒 Seguridad y Operaciones</button>
+            </div>
+
+            <!-- Contenido Tab Financiero -->
+            <div id="content-financial" class="tab-content active">
+                <div class="section">
+                    <h3 class="section-title">💰 Cuentas por Pagar</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px;">
+                        <div style="background: white; border-radius: 10px; padding: 25px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);">
+                            <h4 style="font-size: 14px; color: #6c757d; margin-bottom: 10px;">Cuentas No Corrientes</h4>
+                            <p style="font-size: 32px; font-weight: 700; color: #667eea;">$39,392,893</p>
+                            <p style="font-size: 12px; color: #868e96; margin-top: 8px;">Obligaciones a largo plazo</p>
+                        </div>
+                        <div style="background: white; border-radius: 10px; padding: 25px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);">
+                            <h4 style="font-size: 14px; color: #6c757d; margin-bottom: 10px;">Cuentas Corrientes</h4>
+                            <p style="font-size: 32px; font-weight: 700; color: #667eea;">$203,849,577</p>
+                            <p style="font-size: 12px; color: #868e96; margin-top: 8px;">Obligaciones de corto plazo</p>
+                        </div>
+                        <div style="background: white; border-radius: 10px; padding: 25px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);">
+                            <h4 style="font-size: 14px; color: #6c757d; margin-bottom: 10px;">Valor Pendiente por Soportar</h4>
+                            <p style="font-size: 32px; font-weight: 700; color: #51cf66;">$0</p>
+                            <p style="font-size: 12px; color: #868e96; margin-top: 8px;">✓ Sin pendientes</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3 class="section-title">📈 Top 3 Gastos Sobre-ejecutados (Acumulado al Corte)</h3>
+                    <div style="display: grid; gap: 15px;">
+                        <div class="metric-bar">
+                            <h4>Mant. Piscina (1120%)</h4>
+                            <div class="bar-container">
+                                <div class="bar-fill over" style="width: 100%;">1120%</div>
+                            </div>
+                            <div class="metric-values">
+                                <span>Presupuestado: $1,542,933</span>
+                                <span>Ejecutado: $17,273,350</span>
+                            </div>
+                        </div>
+                        <div class="metric-bar">
+                            <h4>Mto Puertas (392%)</h4>
+                            <div class="bar-container">
+                                <div class="bar-fill over" style="width: 100%;">392%</div>
+                            </div>
+                            <div class="metric-values">
+                                <span>Presupuestado: $2,750,000</span>
+                                <span>Ejecutado: $10,768,995</span>
+                            </div>
+                        </div>
+                        <div class="metric-bar">
+                            <h4>Mto Bomba e Hidráulicos (189%)</h4>
+                            <div class="bar-container">
+                                <div class="bar-fill over" style="width: 100%;">189%</div>
+                            </div>
+                            <div class="metric-values">
+                                <span>Presupuestado: $11,000,000</span>
+                                <span>Ejecutado: $20,769,605</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3 class="section-title">⚠️ Observaciones Financieras</h3>
+                    <div class="alert-box">
+                        <h4>⚠️ Fondo de Imprevistos</h4>
+                        <p>
+                            Pendiente por monetizar <strong>$6,965,200</strong>. Se debe realizar el trámite correspondiente para cumplir con el 100% de monetización del fondo.
+                        </p>
+                    </div>
+
+                    <div class="alert-box">
+                        <h4>📝 Reembolso Pendiente</h4>
+                        <p>
+                            <strong>1 reembolso pendiente de firmas.</strong> Es necesario completar el proceso de formalización con las firmas de elaboración, revisión y aprobación.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contenido Tab Mantenimiento -->
+            <div id="content-maintenance" class="tab-content">
+                <div class="section">
+                    <h3 class="section-title">🔧 Estado de Certificaciones y Mantenimientos</h3>
+                    <div class="maintenance-grid">
+                        <div class="maintenance-item complete">
+                            <h4>🏗️ Ascensores (Grupo 1)</h4>
+                            <p><strong>Total:</strong> 23/23</p>
+                            <p><strong>Último:</strong> 6-May-2025</p>
+                            <p><strong>Próximo:</strong> 5-May-2026</p>
+                            <span class="status-badge success">✓ Al día</span>
+                        </div>
+                        <div class="maintenance-item complete">
+                            <h4>🏗️ Ascensores Torres 10, 19 y 23</h4>
+                            <p><strong>Total:</strong> 3/3</p>
+                            <p><strong>Último:</strong> 2-Oct-2025</p>
+                            <p><strong>Próximo:</strong> 1-Oct-2026</p>
+                            <span class="status-badge success">✓ Al día</span>
+                        </div>
+                        <div class="maintenance-item overdue">
+                            <h4>🔥 Pruebas pitométricas</h4>
+                            <p><strong>Estado:</strong> Pendiente</p>
+                            <p><strong>Acción:</strong> Programar certificación</p>
+                            <span class="status-badge danger">🔴 Pendiente</span>
+                        </div>
+                        <div class="maintenance-item overdue">
+                            <h4>⚓ Certificación de anclajes</h4>
+                            <p><strong>Estado:</strong> Pendiente</p>
+                            <p><strong>Acción:</strong> Programar certificación</p>
+                            <span class="status-badge danger">🔴 Pendiente</span>
+                        </div>
+                        <div class="maintenance-item overdue">
+                            <h4>💧 Pruebas de potabilidad</h4>
+                            <p><strong>Último:</strong> 28-May-2025</p>
+                            <p><strong>Vencimiento:</strong> 28-Nov-2025</p>
+                            <span class="status-badge danger">🔴 Vencida</span>
+                        </div>
+                        <div class="maintenance-item overdue">
+                            <h4>🚰 Lavado de tanques</h4>
+                            <p><strong>Total:</strong> 2/2</p>
+                            <p><strong>Último:</strong> 6-May-2025</p>
+                            <p><strong>Vencimiento:</strong> 6-Nov-2025</p>
+                            <span class="status-badge danger">🔴 Vencido</span>
+                        </div>
+                        <div class="maintenance-item complete">
+                            <h4>🏛️ Avalúo zonas comunes</h4>
+                            <p><strong>Último:</strong> Feb-2025</p>
+                            <p><strong>Próximo:</strong> 1-Feb-2027</p>
+                            <span class="status-badge success">✓ Al día (no +2 años)</span>
+                        </div>
+                        <div class="maintenance-item complete">
+                            <h4>🧯 Extintores</h4>
+                            <p><strong>Total:</strong> 270 extintores</p>
+                            <p><strong>Próximo:</strong> 1-Feb-2026</p>
+                            <span class="status-badge success">✓ Al día</span>
+                        </div>
+                        <div class="maintenance-item complete">
+                            <h4>📋 Reporte estándares SGSST</h4>
+                            <p><strong>Último:</strong> 19-Mar-2025</p>
+                            <p><strong>Próximo:</strong> 30-Ene-2026</p>
+                            <span class="status-badge success">✓ Al día</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contenido Tab Contratos y Documentos -->
+            <div id="content-contracts" class="tab-content">
+                <div class="section">
+                    <h3 class="section-title">📄 Contratos y Documentos</h3>
+                    
+                    <div class="info-box">
+                        <h4>📋 Estado de Gestión Contractual</h4>
+                        <p>
+                            Se está adelantando gestión conforme lo solicitado por la revisoría fiscal en el dashboard de contratos.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contenido Tab Seguridad -->
+            <div id="content-security" class="tab-content">
+                <div class="section">
+                    <h3 class="section-title">🔒 Checklist de Seguridad y Operaciones</h3>
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <span class="checkbox unchecked">⚠️</span>
+                            <span class="checklist-label"><strong>Cámaras Operantes:</strong> 122/184 (66.3%) - En total 122 cámaras operantes</span>
+                        </div>
+                        <div class="checklist-item">
+                            <span class="checkbox checked">✓</span>
+                            <span class="checklist-label">Racks Asegurados</span>
+                        </div>
+                        <div class="checklist-item">
+                            <span class="checkbox checked">✓</span>
+                            <span class="checklist-label">Cerca Perimetral Operante</span>
+                        </div>
+                        <div class="checklist-item">
+                            <span class="checkbox unchecked">⚠️</span>
+                            <span class="checklist-label"><strong>Planillas de seguridad pendientes:</strong> Seis cobros sin soporte de planilla de Seguridad Social, por un total de $12,719,200</span>
+                        </div>
+                        <div class="checklist-item">
+                            <span class="checkbox checked">✓</span>
+                            <span class="checklist-label">Pago oportuno de servicios públicos</span>
+                        </div>
+                        <div class="checklist-item">
+                            <span class="checkbox checked">✓</span>
+                            <span class="checklist-label">Pago oportuno de impuestos</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3 class="section-title">⚠️ Observaciones Críticas</h3>
+                    <div class="alert-box">
+                        <h4>🚨 Planillas de Seguridad Social Pendientes</h4>
+                        <p>
+                            Se identificaron <strong>6 cobros sin soporte de planilla de Seguridad Social</strong> por un valor total de <strong>$12,719,200</strong>. Es urgente solicitar y validar estos documentos para garantizar el cumplimiento de obligaciones laborales y evitar contingencias legales.
+                        </p>
+                    </div>
+
+                    <div class="alert-box">
+                        <h4>📹 Sistema de Cámaras con Operatividad Reducida</h4>
+                        <p>
+                            Solo <strong>122 de 184 cámaras (66.3%)</strong> se encuentran operativas. Se recomienda realizar un diagnóstico técnico completo y gestionar la reparación o reemplazo de las 62 cámaras inoperantes para garantizar la seguridad integral del conjunto.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contenido Tab Observaciones Generales -->
+            <div id="content-observations" style="display: none;">
+                <!-- Este contenido se movió al final como sección independiente -->
+            </div>
+
+            <!-- Observaciones Generales como Sección -->
+            <div class="section">
+                <h3 class="section-title">📝 Observaciones Generales</h3>
+                
+                <div class="alert-box">
+                    <h4>⚠️ Gestión de Correo Electrónico y Backup de Información</h4>
+                    <p style="margin-bottom: 15px;">
+                        El correo electrónico de la administración de la copropiedad (<strong>administracion@solnacientemosquera.com</strong>) conserva información solo desde el <strong>09 de septiembre 2025</strong>.
+                    </p>
+                    <p style="margin-bottom: 15px;">
+                        <strong>Riesgo Identificado:</strong> En esta cuenta de correo también se reciben las facturas y cuentas de cobro de los proveedores y contratistas del conjunto, lo que representa un riesgo significativo para la trazabilidad y gestión documental.
+                    </p>
+                    <p style="margin-bottom: 0;">
+                        <strong>Recomendación Urgente:</strong> La administración debe implementar de inmediato un protocolo de backup que sea de conocimiento de todo el personal a cargo de la gestión y atención de las solicitudes. Además, se debe implementar el procedimiento de control interno y seguridad de la información para garantizar la preservación y trazabilidad de toda la documentación procesada por este medio.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Disclaimer -->
+            <div class="disclosure">
+                <strong>📌 Disclaimer:</strong> Este Dashboard es una herramienta de control creada por iniciativa de la Revisoría Fiscal, cuyo propósito es facilitar información temprana de las principales alertas para seguimiento de la Administración (Consejo y Administrador). Se comparte con la Administración como una sinergia para fortalecer el control interno. La integridad de los datos presentados depende de la información suministrada oportunamente por la Administración. Esta herramienta es de carácter consultivo y no reemplaza los soportes originales como documentos fuente oficiales.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Deshabilitar clic derecho
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        // Deshabilitar copiar
+        document.addEventListener('copy', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        // Deshabilitar cortar
+        document.addEventListener('cut', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        // Deshabilitar combinaciones de teclado para copiar
+        document.addEventListener('keydown', function(e) {
+            // Ctrl+C, Ctrl+X, Ctrl+A, Ctrl+U
+            if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'x' || e.key === 'a' || e.key === 'u')) {
+                e.preventDefault();
+                return false;
+            }
+            // F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C
+            if (e.key === 'F12' || 
+                ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C'))) {
+                e.preventDefault();
+                return false;
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Referencias a los botones de tabs
+            const tabFinancial = document.getElementById('tab-financial');
+            const tabMaintenance = document.getElementById('tab-maintenance');
+            const tabContracts = document.getElementById('tab-contracts');
+            const tabSecurity = document.getElementById('tab-security');
+            
+            // Referencias a los contenidos
+            const contentFinancial = document.getElementById('content-financial');
+            const contentMaintenance = document.getElementById('content-maintenance');
+            const contentContracts = document.getElementById('content-contracts');
+            const contentSecurity = document.getElementById('content-security');
+            
+            // Función para ocultar todos los contenidos
+            function hideAllContents() {
+                contentFinancial.classList.remove('active');
+                contentMaintenance.classList.remove('active');
+                contentContracts.classList.remove('active');
+                contentSecurity.classList.remove('active');
+            }
+            
+            // Función para desactivar todos los tabs
+            function deactivateAllTabs() {
+                tabFinancial.classList.remove('active');
+                tabMaintenance.classList.remove('active');
+                tabContracts.classList.remove('active');
+                tabSecurity.classList.remove('active');
+            }
+            
+            // Event listeners para cada tab
+            tabFinancial.addEventListener('click', function() {
+                hideAllContents();
+                deactivateAllTabs();
+                contentFinancial.classList.add('active');
+                tabFinancial.classList.add('active');
+            });
+            
+            tabMaintenance.addEventListener('click', function() {
+                hideAllContents();
+                deactivateAllTabs();
+                contentMaintenance.classList.add('active');
+                tabMaintenance.classList.add('active');
+            });
+            
+            tabContracts.addEventListener('click', function() {
+                hideAllContents();
+                deactivateAllTabs();
+                contentContracts.classList.add('active');
+                tabContracts.classList.add('active');
+            });
+            
+            tabSecurity.addEventListener('click', function() {
+                hideAllContents();
+                deactivateAllTabs();
+                contentSecurity.classList.add('active');
+                tabSecurity.classList.add('active');
+            });
+            
+            // Animación de las barras al cargar
+            setTimeout(() => {
+                const bars = document.querySelectorAll('.bar-fill');
+                bars.forEach(bar => {
+                    const width = bar.style.width;
+                    bar.style.width = '0%';
+                    setTimeout(() => {
+                        bar.style.width = width;
+                    }, 100);
+                });
+            }, 300);
+        });
+    </script>
+</body>
+</html>
